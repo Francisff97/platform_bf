@@ -21,7 +21,7 @@ class FlagsClient
         $this->secret = (string) env('FLAGS_SIGNING_SECRET', '');
 
         // slug dell’installazione (fallback a config app.slug o "demo")
-        $this->slug   = (string) (config('app.slug',env('FLAGS_INSTALLATION_SLUG', env('FLAGS_SLUG', 'demo'))));
+        $this->slug   = strtolower(trim((string) (config('app.slug') ?: config('flags.installation_slug') ?: config('flags.slug') ?: config('flags.default_slug', 'demo'))));
 
         // TTL cache in secondi
         $this->ttl    = (int) (config('flags.ttl', env('FLAGS_TTL', 60)));
@@ -56,40 +56,14 @@ class FlagsClient
      * FLAGS
      * =======================================================*/
 
-    /** Legge i flags (con cache) */
+    /**
+     * Legge i flags: unica fonte di verità è App\Support\FeatureFlags,
+     * che usa la stessa chiave di cache (features.remote.{slug}).
+     * Prima qui si salvava un formato diverso sulla stessa chiave e gli add-on risultavano tutti spenti.
+     */
     public function get(): array
     {
-        $cacheKey = $this->cacheKey();
-
-        return Cache::remember($cacheKey, $this->ttl, function () {
-            // Se non ho base/secret -> torno dai defaults locali
-            if (empty($this->base) || empty($this->secret)) {
-                return ['features' => $this->onlyFeatureKeys((array) config('features'))];
-            }
-
-            try {
-                $res = Http::acceptJson()
-                    ->timeout(6);
-                    if(app()->environment('local')){
-                        $client = $client->withoutVerifying();
-                    }
-                    $res = $client->get($this->url('/flags'));
-
-                if (!$res->ok()) {
-                    return ['features' => $this->onlyFeatureKeys((array) config('features'))];
-                }
-
-                $json = $res->json();
-                if (!is_array($json) || empty($json['features'])) {
-                    return ['features' => $this->onlyFeatureKeys((array) config('features'))];
-                }
-
-                $json['features'] = $this->onlyFeatureKeys($json['features']);
-                return $json;
-            } catch (\Throwable $e) {
-                return ['features' => $this->onlyFeatureKeys((array) config('features'))];
-            }
-        });
+        return ['features' => \App\Support\FeatureFlags::all($this->slug)];
     }
 
     /** Scrive i flags sul server flags e invalida cache */
@@ -111,10 +85,10 @@ class FlagsClient
                 ->withBody($payload, 'application/json')
                 ->put($this->url('/flags'));
 
-            Cache::forget($this->cacheKey());
+            \App\Support\FeatureFlags::clearCache($this->slug);
             return $res->ok();
         } catch (\Throwable $e) {
-            Cache::forget($this->cacheKey());
+            \App\Support\FeatureFlags::clearCache($this->slug);
             return false;
         }
     }
@@ -203,7 +177,7 @@ class FlagsClient
     /** Permette di invalidare la cache flags manualmente */
     public function clearCache(): void
     {
-        Cache::forget($this->cacheKey());
+        \App\Support\FeatureFlags::clearCache($this->slug);
     }
      /** URL pubblico della piattaforma (env o config) */
      protected function platformUrl(): string

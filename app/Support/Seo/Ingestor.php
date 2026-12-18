@@ -1,4 +1,4 @@
-// app/Support/Seo/Ingestor.php
+<?php
 namespace App\Support\Seo;
 
 use App\Models\SeoMedia;

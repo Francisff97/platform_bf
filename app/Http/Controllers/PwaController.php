@@ -1,4 +1,3 @@
-// app/Http/Controllers/PwaController.php
 <?php
 
 namespace App\Http\Controllers;

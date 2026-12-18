@@ -1,4 +1,4 @@
-// app/Jobs/Seo/BackfillPages.php
+<?php
 namespace App\Jobs\Seo;
 
 use App\Support\Seo\Ingestor;

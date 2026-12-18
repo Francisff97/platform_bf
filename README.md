@@ -28,7 +28,9 @@
 
 Laravel 11 · PHP 8.3 · Blade · Tailwind CSS · Vite · MySQL · Spatie Permission · PayPal · Discord webhooks · Docker
 
-## Getting started
+## Getting started (local)
+
+Requirements: PHP 8.3 with `gd` (WebP/JPEG), `pdo_mysql`, `intl`, `zip`; Composer; Node 20.19+ or 22; MySQL/MariaDB (SQLite also works for a quick try).
 
 ```bash
 composer install
@@ -37,17 +39,26 @@ npm install && npm run build
 cp .env.example .env
 php artisan key:generate
 
-# set DB_* in .env, then:
+# set DB_* in .env (or DB_CONNECTION=sqlite + DB_DATABASE=/absolute/path/db.sqlite), then:
 php artisan migrate --seed
 php artisan storage:link
 php artisan serve
 ```
 
-`--seed` creates a demo admin from `AdminUserSeeder` (`admin@example.com` / `password`): change it right away, or skip the seeder and create the first administrator from `/create-admin`, which is disabled as soon as an admin exists.
+`--seed` creates an administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (default `admin@example.com` / `password`, local only). Alternatively skip the seeder and create the first administrator from `/create-admin`, which is disabled as soon as an admin exists.
 
-Optional services (PayPal, Discord, flags server, mail) are configured through the variables in `.env.example`.
+Add-ons are switched on locally with the `FF_*` variables. Flags are cached, so after changing them run `php artisan config:clear && php artisan cache:clear`.
 
-A `Dockerfile` (PHP 8.3 + Apache) is included for container deployments behind a reverse proxy.
+PayPal needs sandbox keys (`PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MODE=sandbox`); without them checkout stops with an error.
+
+## Deploy with Docker / Coolify
+
+The `Dockerfile` builds the assets with Node 22, installs PHP 8.3 + Apache on port **8080**, and on start runs `storage:link` and `migrate --force` (`RUN_MIGRATIONS=false` to skip).
+
+- Build pack: Dockerfile, exposed port `8080`
+- Environment: `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `DB_*`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, `FF_*`, PayPal keys
+- Persistent storage: mount a volume on `/var/www/html/storage` so uploads survive redeploys
+- Create the admin once: `php artisan db:seed --force` (with `ADMIN_EMAIL` / `ADMIN_PASSWORD` set) or open `/create-admin`
 
 ## Project structure
 
