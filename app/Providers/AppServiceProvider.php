@@ -31,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Behind a proxy that does not send X-Forwarded-Proto (e.g. tailscale serve),
+        // generate https links whenever APP_URL is https
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
         
         View::composer('*', function ($view) {
         static $privacy = null;
