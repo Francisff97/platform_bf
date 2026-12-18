@@ -11,11 +11,19 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $role = Role::firstOrCreate(['name'=>'admin']);
+        // Credentials come from ADMIN_EMAIL / ADMIN_PASSWORD; the defaults are for local testing only
+        $email    = env('ADMIN_EMAIL', 'admin@example.com');
+        $password = env('ADMIN_PASSWORD', 'password');
+
+        $role = Role::firstOrCreate(['name' => 'admin']);
+
         $user = User::firstOrCreate(
-            ['email'=>'admin@example.com'],
-            ['name'=>'Admin','password'=>Hash::make('password')]
+            ['email' => $email],
+            ['name' => 'Admin', 'password' => Hash::make($password)]
         );
+
+        // AdminOnly checks the users.role column, so set it as well as the Spatie role
+        $user->forceFill(['role' => 'admin'])->save();
         $user->assignRole($role);
     }
 }

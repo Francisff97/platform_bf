@@ -230,16 +230,10 @@ Route::post('privacy', [PrivacyController::class, 'update'])->name('privacy.upda
         Route::prefix('addons')->middleware(FeatureGate::class.':addons,email_templates')->group(function () {
             Route::get('/email-templates', [EmailTemplateController::class, 'index'])
                 ->name('addons.email-templates');
-            Route::get('/email-templates/create', [EmailTemplateController::class, 'create'])
-                ->name('addons.email-templates.create');
-            Route::post('/email-templates', [EmailTemplateController::class, 'store'])
-                ->name('addons.email-templates.store');
             Route::get('/email-templates/{template}/edit', [EmailTemplateController::class, 'edit'])
                 ->name('addons.email-templates.edit');
             Route::put('/email-templates/{template}', [EmailTemplateController::class, 'update'])
                 ->name('addons.email-templates.update');
-            Route::delete('/email-templates/{template}', [EmailTemplateController::class, 'destroy'])
-                ->name('addons.email-templates.destroy');
         });
 
         // TUTORIALS
